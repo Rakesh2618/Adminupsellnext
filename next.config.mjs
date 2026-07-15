@@ -1,7 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
   reactCompiler: true,
+
+  allowedDevOrigins: [
+    "https://grunge-mourner-numbness.ngrok-free.dev",
+  ],
 };
 
 export default nextConfig;
