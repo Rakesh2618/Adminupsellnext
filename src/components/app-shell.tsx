@@ -1,8 +1,9 @@
 "use client";
 
-import { createElement, useEffect } from "react";
+import { createElement, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
+import { useAppBridge } from "@shopify/app-bridge-react";
 import { appConfig } from "@/lib/config";
 
 const primaryNavigation = [
@@ -24,11 +25,22 @@ function NavigationLinks({ entries, pathname, parameters }: { entries: readonly 
   return <>{entries.map(([label, path]) => <Link key={path} className={pathname === path ? "nav-link active" : "nav-link"} aria-current={pathname === path ? "page" : undefined} href={withEmbedContext(path, parameters)}>{label}</Link>)}</>;
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const parameters = useSearchParams();
+  const shopify = useAppBridge();
+  const [authenticationError, setAuthenticationError] = useState<string>();
   useEffect(() => {
     document.documentElement.dataset.embedded = parameters.get("embedded") === "1" ? "true" : "false";
+  }, [parameters]);
+  useEffect(() => {
+    if (parameters.get("embedded") !== "1") return;
+    let active = true;
+    fetch("/api/auth/token-exchange", { method: "POST" })
+      .then((response) => { if (!response.ok) throw new Error("Authentication could not be completed."); return response.json(); })
+      .then(() => { if (active) setAuthenticationError(undefined); })
+      .catch(() => { if (active) setAuthenticationError("Your Shopify session needs attention. Reload BundleBoost from Shopify Admin, then try again."); });
+    return () => { active = false; };
   }, [parameters]);
 
   const appBridgeNavigation = createElement(
@@ -46,6 +58,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav aria-label="Support navigation"><NavigationLinks entries={secondaryNavigation} pathname={pathname} parameters={parameters} /></nav>
       <div className="nav-foot"><span className="status status-active">App active</span><p>Built for thoughtful offers.</p></div>
     </aside>
-    <main className="app-main">{children}</main>
+    <main className="app-main">{authenticationError ? <div className="auth-notice" role="alert"><span>{authenticationError}</span><button type="button" className="button button-secondary" onClick={() => shopify.toast.show("Reload BundleBoost from Shopify Admin to restore your session.")}>Show guidance</button></div> : null}{children}</main>
   </div>;
 }

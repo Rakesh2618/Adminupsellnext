@@ -22,6 +22,7 @@ button:disabled { cursor:not-allowed; opacity:.55; }
 .nav-foot { margin-top:auto; padding:14px 10px 0; color:#91a6af; font-size:12px; line-height:1.45; }
 .nav-foot p { margin:8px 0 0; }
 .app-main { width:min(1440px,100%); padding:40px clamp(24px,4vw,64px) 56px; }
+.auth-notice { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; padding:11px 13px; border:1px solid #edb6b0; border-radius:10px; color:#8f261b; background:#fff7f6; font-size:13px; line-height:1.4; }
 .page-stack { display:grid; gap:24px; }
 .page-header { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
 .page-header h1 { max-width:800px; margin:4px 0 0; font-size:clamp(28px,3vw,38px); line-height:1.08; letter-spacing:-1.2px; }

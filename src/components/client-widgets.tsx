@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { campaignCreateSchema, supportRequestSchema } from "@/lib/validation";
 import { CampaignPreview, InlineError, SaveBar } from "./ui";
@@ -11,12 +11,11 @@ export function CampaignWizard() {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const form = useForm<z.input<typeof campaignCreateSchema>>({ resolver: zodResolver(campaignCreateSchema), defaultValues: { title: "", publicTitle: "", type: "FIXED_BUNDLE", status: "DRAFT", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, priority: 0, productVariantIds: [], discount: { type: "PERCENTAGE", percentageBasisPoints: 1000 } } });
-  const type = form.watch("type");
-  const title = form.watch("publicTitle");
-  const discount = form.watch("discount.percentageBasisPoints") ?? 0;
+  const [type, title, discountValue] = useWatch({ control: form.control, name: ["type", "publicTitle", "discount.percentageBasisPoints"] });
+  const discount = discountValue ?? 0;
 
-  async function submit(values: z.output<typeof campaignCreateSchema>) {
-    const response = await fetch("/api/campaigns", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(values) });
+  async function submit(values: z.input<typeof campaignCreateSchema>) {
+    const response = await fetch("/api/campaigns", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(campaignCreateSchema.parse(values)) });
     if (!response.ok) { form.setError("root", { message: "We couldn’t save this campaign. Check your Shopify session and try again." }); return; }
     setSubmitted(true);
   }
