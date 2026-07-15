@@ -141,6 +141,14 @@ td { padding:0; border-top:1px solid var(--border); }
 .faq-list details[open] summary::after { content:"–"; }
 .faq-list p { max-width:760px; margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.55; }
 .support-form { display:grid; gap:14px; }
+.onboarding-list { display:grid; }
+.onboarding-step { display:grid; grid-template-columns:30px minmax(0,1fr) auto; gap:12px; align-items:center; padding:14px 0; border-top:1px solid var(--border); }
+.onboarding-step:first-child { padding-top:0; border-top:0; }
+.onboarding-step > span:first-child { display:grid; width:26px; height:26px; place-items:center; border:1px solid var(--border-strong); border-radius:50%; color:#667785; font-size:12px; font-weight:750; }
+.onboarding-step.current > span:first-child,.onboarding-step.complete > span:first-child { border-color:#72b895; color:#146c43; background:#e9f8ef; }
+.onboarding-step h3 { margin:0; font-size:14px; }
+.onboarding-step p { margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
+.field.compact { max-width:310px; margin-top:10px; }
 .details-list { max-width:760px; margin-bottom:22px; }
 .public-page,.loading-page,.error-page { width:min(920px,100%); margin:0 auto; padding:48px 24px; }
 .loading-page { padding-top:84px; }

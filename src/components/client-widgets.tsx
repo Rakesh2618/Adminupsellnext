@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { campaignCreateSchema, supportRequestSchema } from "@/lib/validation";
-import { CampaignPreview, InlineError, SaveBar } from "./ui";
+import { CampaignPreview, FormSection, InlineError, SaveBar } from "./ui";
 
 export function CampaignWizard() {
   const [step, setStep] = useState(1);
@@ -58,4 +58,36 @@ export function SupportForm() {
     form.reset(); setSubmitted(true);
   }
   return <form className="support-form" onSubmit={form.handleSubmit(submit)}><div className="field-row"><label className="field"><span>Name</span><input {...form.register("name")} autoComplete="name" />{form.formState.errors.name ? <InlineError>{form.formState.errors.name.message}</InlineError> : null}</label><label className="field"><span>Email</span><input {...form.register("email")} type="email" autoComplete="email" />{form.formState.errors.email ? <InlineError>{form.formState.errors.email.message}</InlineError> : null}</label></div><label className="field"><span>Store domain</span><input {...form.register("storeDomain")} placeholder="your-store.myshopify.com" /></label><div className="field-row"><label className="field"><span>Category</span><select {...form.register("category")}><option>Installation</option><option>Bundle setup</option><option>Theme display</option><option>Cart behavior</option><option>Discount</option><option>Billing</option><option>Analytics</option><option>Feature request</option><option>Other</option></select></label><label className="field"><span>Priority</span><select {...form.register("priority")}><option>Low</option><option>Normal</option><option>High</option><option>Urgent</option></select></label></div><label className="field"><span>Subject</span><input {...form.register("subject")} />{form.formState.errors.subject ? <InlineError>{form.formState.errors.subject.message}</InlineError> : null}</label><label className="field"><span>How can we help?</span><textarea rows={7} {...form.register("message")} />{form.formState.errors.message ? <InlineError>{form.formState.errors.message.message}</InlineError> : null}</label>{form.formState.errors.root ? <InlineError>{form.formState.errors.root.message}</InlineError> : null}{submitted ? <p className="success-message" role="status">Your request has been received. We’ll reply using the email you provided.</p> : null}<button className="button button-primary" type="submit">Send support request</button></form>;
+}
+
+const onboardingSteps = [
+  ["Welcome", "Create original bundles, quantity offers, mix-and-match sets, and track their impact."],
+  ["Store check", "Confirm store name, currency, locale, catalog sync, active theme, and extension status."],
+  ["Choose a goal", "Increase average order value, move inventory, build gift boxes, or support wholesale pricing."],
+  ["Create campaign", "Start from a fixed bundle, quantity break, FBT, mix-and-match, build-a-box, Buy X Get Y, or gift."],
+  ["Enable storefront", "Open Theme Editor to activate the runtime and add the product or cart block you need."],
+  ["Verify", "Confirm products, variants, inventory, discount, block activation, and public campaign response."],
+] as const;
+
+export function OnboardingChecklist() {
+  const [currentStep, setCurrentStep] = useState(1);
+  const [completed, setCompleted] = useState<number[]>([]);
+  const [goal, setGoal] = useState("Increase average order value");
+  const [error, setError] = useState<string>();
+  useEffect(() => { fetch("/api/onboarding").then(async (response) => { if (!response.ok) return; const { progress } = await response.json(); setCurrentStep(progress.currentStep); setCompleted(progress.completedSteps); setGoal(progress.selectedGoal || "Increase average order value"); }).catch(() => undefined); }, []);
+  async function complete(step: number) { const response = await fetch("/api/onboarding", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ currentStep: Math.min(6, step + 1), completedStep: step, selectedGoal: goal }) }); if (!response.ok) { setError("We couldn’t save this onboarding step. Reload the app and try again."); return; } const { progress } = await response.json(); setCurrentStep(progress.currentStep); setCompleted(progress.completedSteps); setError(undefined); }
+  return <div className="onboarding-list">{onboardingSteps.map(([title, description], index) => { const step = index + 1; const done = completed.includes(step); return <article className={step === currentStep ? "onboarding-step current" : done ? "onboarding-step complete" : "onboarding-step"} key={title}><span aria-hidden="true">{done ? "✓" : step}</span><div><h3>{title}</h3><p>{description}</p>{step === 3 ? <label className="field compact"><span>Primary goal</span><select value={goal} onChange={(event) => setGoal(event.target.value)}><option>Increase average order value</option><option>Sell complementary products</option><option>Sell more units</option><option>Move slow inventory</option><option>Create gift boxes</option><option>Offer wholesale quantity pricing</option></select></label> : null}</div>{!done ? <button className="button button-secondary" type="button" onClick={() => complete(step)}>{step === 6 ? "Finish" : "Mark complete"}</button> : <span className="status status-active">Complete</span>}</article>; })}{error ? <InlineError>{error}</InlineError> : null}</div>;
+}
+
+type StoreSettings = { enabled: boolean; timezone: string; currencyDisplay: "CODE" | "SYMBOL"; analyticsEnabled: boolean; attributionWindowDays: 0 | 1 | 7 | 14 | 30; preventDuplicateAdds: boolean; hideUnavailableOffers: boolean; inheritTheme: boolean; accentColor: string };
+const defaultSettings: StoreSettings = { enabled: true, timezone: "UTC", currencyDisplay: "SYMBOL", analyticsEnabled: true, attributionWindowDays: 0, preventDuplicateAdds: true, hideUnavailableOffers: true, inheritTheme: true, accentColor: "#2f6fed" };
+
+export function SettingsForm() {
+  const [settings, setSettings] = useState<StoreSettings>(defaultSettings);
+  const [message, setMessage] = useState<string>();
+  const [error, setError] = useState<string>();
+  useEffect(() => { fetch("/api/settings").then(async (response) => { if (!response.ok) return; const body = await response.json(); if (body.settings) setSettings({ ...defaultSettings, ...body.settings }); }).catch(() => undefined); }, []);
+  const update = <K extends keyof StoreSettings>(key: K, value: StoreSettings[K]) => setSettings((current) => ({ ...current, [key]: value }));
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setMessage(undefined); setError(undefined); const response = await fetch("/api/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(settings) }); if (!response.ok) { setError("We couldn’t save your settings. Reload BundleBoost from Shopify Admin and try again."); return; } setMessage("Settings saved."); }
+  return <form className="settings-form" onSubmit={submit}><FormSection title="General" description="Set safe defaults for new campaigns."><label className="field"><span>Default timezone</span><input value={settings.timezone} onChange={(event) => update("timezone", event.target.value)} /></label><label className="field"><span>Currency display</span><select value={settings.currencyDisplay} onChange={(event) => update("currencyDisplay", event.target.value as StoreSettings["currencyDisplay"])}><option value="SYMBOL">Currency symbol</option><option value="CODE">Currency code</option></select></label><label className="check-row"><input type="checkbox" checked={settings.enabled} onChange={(event) => update("enabled", event.target.checked)} /> Keep the app enabled</label></FormSection><FormSection title="Storefront appearance" description="Theme styles are inherited unless a campaign overrides a specific visual property."><label className="check-row"><input type="checkbox" checked={settings.inheritTheme} onChange={(event) => update("inheritTheme", event.target.checked)} /> Inherit theme typography and colors</label><label className="field"><span>Accent color</span><input type="color" value={settings.accentColor} onChange={(event) => update("accentColor", event.target.value)} /></label></FormSection><FormSection title="Cart and inventory" description="Shopify stays authoritative for prices and availability."><label className="check-row"><input type="checkbox" checked={settings.preventDuplicateAdds} onChange={(event) => update("preventDuplicateAdds", event.target.checked)} /> Prevent duplicate add-to-cart clicks</label><label className="check-row"><input type="checkbox" checked={settings.hideUnavailableOffers} onChange={(event) => update("hideUnavailableOffers", event.target.checked)} /> Hide unavailable offers</label></FormSection><FormSection title="Analytics" description="BundleBoost avoids unnecessary personal data."><label className="field"><span>Attribution window</span><select value={settings.attributionWindowDays} onChange={(event) => update("attributionWindowDays", Number(event.target.value) as StoreSettings["attributionWindowDays"])}><option value={0}>Same session</option><option value={1}>1 day</option><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option></select></label><label className="check-row"><input type="checkbox" checked={settings.analyticsEnabled} onChange={(event) => update("analyticsEnabled", event.target.checked)} /> Anonymous session tracking</label></FormSection>{error ? <InlineError>{error}</InlineError> : null}{message ? <p className="success-message" role="status">{message}</p> : null}<div className="form-actions"><button className="button button-primary" type="submit">Save settings</button></div></form>;
 }

@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BundleBoost
 
-## Getting Started
+BundleBoost is the Next.js embedded Shopify Admin application in this workspace. It creates original bundles, quantity offers, product/cart upsells, and privacy-aware performance reporting. `../upsell-bundle` contains the Shopify CLI configuration, Theme App Extension, and Shopify Functions that integrate the app with a store.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```text
+Shopify Admin iframe → Next.js /app → authenticated route handlers → PostgreSQL + Redis
+Storefront app blocks → Shopify App Proxy → signed public configuration → Cart API + Discount Function
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Prerequisites
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+- Node.js 24, npm, Shopify CLI 4, and Corepack/pnpm for the extension workspace
+- A Shopify Partner account and development store
+- PostgreSQL 16 and Redis 7
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local setup
 
-## Learn More
+1. Copy `.env.example` to your own untracked `.env`; never replace an existing real `.env`.
+2. Supply an HTTPS public `APP_URL`, Shopify client credentials, PostgreSQL URL, Redis URL, and high-entropy secrets.
+3. Run `npm install`, `npm run prisma:generate`, and migrate the database with `npm run prisma:migrate`.
+4. Start the web app with `npm run dev`.
+5. In `../upsell-bundle`, run `shopify app dev`. It owns the public tunnel; set that same tunnel URL as `APP_URL` and in `shopify.app.toml`.
 
-To learn more about Next.js, take a look at the following resources:
+Do not run separate public tunnels for the Next.js app and Shopify CLI. The Theme App Extension calls the Next.js app through `/apps/bundleboost`, the configured App Proxy, rather than a token-bearing direct API URL.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Commands
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | Purpose |
+| --- | --- |
+| `npm run typecheck` | Strict TypeScript validation |
+| `npm run lint` | Next.js ESLint validation |
+| `npm run test:unit` | Money, eligibility, security, entitlement, and component tests |
+| `npm run test:integration` | Uses an isolated `TEST_DATABASE_URL` when supplied |
+| `npm run test:e2e` | Uses a dedicated `E2E_BASE_URL`/development store when supplied |
+| `npm run build` | Production Next.js build |
+| `npm run worker` | Redis-backed webhook and sync worker |
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Read [SHOPIFY_SETUP.md](SHOPIFY_SETUP.md), [AUTHENTICATION.md](AUTHENTICATION.md), [DEPLOYMENT.md](DEPLOYMENT.md), and [TESTING.md](TESTING.md) before a store installation or deployment.
